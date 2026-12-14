@@ -1,0 +1,155 @@
+Exp 1: Clean, Integrate and Transform EHR
+How it meets the title: Cleans duplicates and gaps, integrates each patient’s rows, scales values.
+import pandas as pd
+df = pd.read_csv("ehr_records.csv").drop_duplicates()        # clean
+df["Gender"] = df["Gender"].str[0].str.upper()
+df = df.groupby("PatientID").first()                         # integrate
+df = df.fillna(df.median(numeric_only=True)).ffill()         # fill gaps
+num = df.select_dtypes("number")
+df[num.columns] = (num - num.min()) / (num.max() - num.min())  # transform
+print(df)
+
+
+
+Exp 2: Data Analysis and Visualization on EHR
+How it meets the title: Summarises the records and shows bar, histogram, scatter and box graphs.
+import pandas as pd
+import matplotlib.pyplot as plt
+df = pd.read_csv("ehr.csv").drop_duplicates()
+print(df.describe())
+df["Gender"] = df["Gender"].str[0].str.upper()
+fig, ax = plt.subplots(2, 2)
+df.groupby("Gender")["Glucose"].mean().plot.bar(ax=ax[0, 0], title="Bar")
+df["Glucose"].plot.hist(ax=ax[0, 1], title="Histogram")
+df.plot.scatter("Age", "Glucose", ax=ax[1, 0], title="Scatter")
+df["BP"].plot.box(ax=ax[1, 1], title="Box")
+plt.tight_layout()
+plt.show()
+
+
+
+Exp 3: Pre-processing on Biomedical Images
+How it meets the title: Removes noise, improves contrast and normalizes.
+import cv2
+import matplotlib.pyplot as plt
+img = cv2.imread("image.png", 0)
+out = cv2.equalizeHist(cv2.medianBlur(img, 3))    # denoise, enhance
+norm = out / 255                                  # normalize
+plt.subplot(121); plt.imshow(img, cmap="gray")
+plt.subplot(122); plt.imshow(norm, cmap="gray")
+plt.show()
+
+
+Other method
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+a = np.loadtxt("image.csv", delimiter=",")
+img = cv2.normalize(a, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+out = cv2.equalizeHist(cv2.medianBlur(img, 3))
+norm = out / 255
+
+plt.subplot(121); plt.imshow(img, cmap="gray")
+plt.subplot(122); plt.imshow(norm, cmap="gray")
+plt.show()
+
+
+
+Exp 4: Analytics on Biomedical Images
+How it meets the title: Measures pixel intensity and detects edges.
+import cv2
+import matplotlib.pyplot as plt
+img = cv2.imread("image.png", 0)
+stats = {"Mean": img.mean(), "Std": img.std(), "Max": img.max()}
+print("Mean:", img.mean(), "Std:", img.std(), "Max:", img.max())
+plt.subplot(121); plt.imshow(cv2.Canny(img, 100, 200), cmap="gray")
+plt.subplot(122); plt.bar(stats.keys(), stats.values())
+plt.show()
+
+With csv
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+a = np.loadtxt("image.csv", delimiter=",")      # instead of imread
+img = cv2.normalize(a, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+
+stats = {"Mean": img.mean(), "Std": img.std(), "Max": img.max()}
+print("Mean:", img.mean(), "Std:", img.std(), "Max:", img.max())
+plt.subplot(121); plt.imshow(cv2.Canny(img, 100, 200), cmap="gray")
+plt.subplot(122); plt.bar(stats.keys(), stats.values())
+plt.show()
+
+
+
+Exp 5: Named Entity Recognition for Clinical Entities
+How it meets the title: Finds and labels clinical terms in text.
+import re
+import pandas as pd
+text = " ".join(pd.read_csv("notes.csv")["Text"])
+terms = {"DISEASE": "diabetes|hypertension", "SYMPTOM": "fever|cough",
+         "DRUG": "Metformin|Paracetamol|Amlodipine"}
+for label, pattern in terms.items():
+    print(label, re.findall(pattern, text, re.I))
+
+
+
+Exp 6: Sentiment Analysis of Clinical Notes
+How it meets the title: Labels each note and counts the labels.
+import pandas as pd
+import matplotlib.pyplot as plt
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+df = pd.read_csv("notes.csv")
+sia = SentimentIntensityAnalyzer()
+score = df["Text"].apply(lambda t: sia.polarity_scores(t)["compound"])
+df["Sentiment"] = score.apply(
+    lambda s: "Positive" if s > 0.05 else "Negative" if s < -0.05 else "Neutral")
+print(df)
+df["Sentiment"].value_counts().plot.bar()
+plt.show()
+
+
+
+Exp 8: Diagnose Disease Risk from Patient Data
+How it meets the title: Learns from past patients and predicts a new one.
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+df = pd.read_csv("risk.csv")
+df = df.fillna(df.median())
+X, y = df[["Age", "Glucose", "BMI"]], df["Risk"]
+model = DecisionTreeClassifier(random_state=1).fit(X, y)
+model1 = RandomForestClassifier(random_state=1).fit(X, y)
+new = pd.DataFrame([[50, 160, 31]], columns=X.columns)
+print("Risk:", model.predict(new)[0])
+
+
+
+Exp 10: Social Media Analytics for Outbreak Prediction
+How it meets the title: Counts disease posts and predicts the next day.
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+df = pd.read_csv("posts.csv")
+df["Hit"] = df["Post"].str.contains("fever|cough|dengue", case=False)
+daily = df.groupby("Date")["Hit"].sum()
+m, c = np.polyfit(range(len(daily)), daily, 1)
+print("Next day prediction:", round(m * len(daily) + c))
+daily.plot.bar()
+plt.show()
+
+
+
+Exp 12: Visual Analytics for Healthcare Data
+How it meets the title: Shows healthcare patterns with bar, pie, line and scatter graphs.
+import pandas as pd
+import matplotlib.pyplot as plt
+df = pd.read_csv("hospital.csv")
+data = df.groupby("Department")["Patients"].sum()
+fig, ax = plt.subplots(2, 2)
+data.plot.bar(ax=ax[0, 0], title="Bar", rot=0)
+data.plot.pie(ax=ax[0, 1], title="Pie", autopct="%1.0f%%")
+df.groupby("Month", sort=False)["Patients"].sum().plot(ax=ax[1, 0], title="Line")
+df.plot.scatter("Patients", "WaitTime", ax=ax[1, 1], title="Scatter")
+plt.tight_layout()
+plt.show()
